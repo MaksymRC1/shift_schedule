@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shift-schedule-cache-v21';
+const CACHE_NAME = 'shift-schedule-cache-v22';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -6,7 +6,12 @@ const ASSETS_TO_CACHE = [
   './app.js',
   './manifest.json',
   './favicon.png',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/qr-code.png'
 ];
 
 // Install Event - Cache Core Assets & Skip Waiting Immediately
@@ -34,12 +39,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch Event - Stale-While-Revalidate with API Exclusions and Navigation Fallback
+// Fetch Event - Stale-While-Revalidate with API & Analytics Exclusions
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
-  // Always pass external API requests directly to network (Telegram API & QR Server)
-  if (url.includes('api.telegram.org') || url.includes('api.qrserver.com')) {
+  if (
+    url.includes('/api/') ||
+    url.includes('/_vercel/') ||
+    url.includes('api.telegram.org') ||
+    url.includes('api.qrserver.com')
+  ) {
     return;
   }
 
@@ -57,7 +66,6 @@ self.addEventListener('fetch', (event) => {
           if (cachedResponse) {
             return cachedResponse;
           }
-          // If offline and requesting a page navigation, return cached index.html
           if (event.request.mode === 'navigate') {
             return cache.match('./index.html');
           }

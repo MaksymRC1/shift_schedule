@@ -1,6 +1,6 @@
 {
   "name": "shift-schedule-2026",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Сучасний веб-додаток для автоматичного розрахунку графіка чергувань 5 змін (**А, Б, В, Г, Д**). Працює як Progressive Web App (PWA) — встановлюється на смартфон і працює офлайн.",
   "main": "app.js",
   "scripts": {
@@ -12,8 +12,8 @@
   },
   "keywords": [],
   "author": "Maksym Otroshko <maksymotroshko@ukr.net>",
-  "license": "ISC",
-  "type": "commonjs",
+  "license": "MIT",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/MaksymRC1/shift_schedule/issues"
   },

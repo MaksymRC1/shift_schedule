@@ -1,8 +1,21 @@
+import crypto from 'node:crypto';
+
+function isValidBearerToken(authHeader, secret) {
+  if (!authHeader || !secret) return false;
+  const expected = `Bearer ${secret}`;
+  const a = Buffer.from(authHeader);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export default async function handler(req, res) {
-  // Use a secret parameter to protect this endpoint
-  const { secret } = req.query;
-  
-  if (secret !== process.env.CRON_SECRET && process.env.CRON_SECRET) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) {
+    return res.status(500).json({ error: 'CRON_SECRET is not configured' });
+  }
+
+  if (!isValidBearerToken(req.headers.authorization, cronSecret)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -11,18 +24,26 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Missing TG_BOT_TOKEN' });
   }
 
-  // Construct the webhook URL dynamically based on the Vercel host
-  const host = req.headers.host;
-  // Use https always in production on Vercel
-  const webhookUrl = `https://${host}/api/webhook`;
+  const baseUrl = (process.env.APP_URL || 'https://sunpp-shift-schedule.vercel.app').replace(/\/$/, '');
+  const webhookUrl = `${baseUrl}/api/webhook`;
+  const webhookSecret = process.env.TG_WEBHOOK_SECRET;
 
   try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/setWebhook?url=${encodeURIComponent(webhookUrl)}`);
+    const payload = {
+      url: webhookUrl,
+      ...(webhookSecret ? { secret_token: webhookSecret } : {}),
+    };
+
+    const response = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
     const data = await response.json();
-    
+
     return res.status(200).json({
       webhookUrl,
-      telegramResponse: data
+      telegramResponse: data,
     });
   } catch (error) {
     console.error('Error setting webhook:', error);

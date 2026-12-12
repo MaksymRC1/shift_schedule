@@ -1,24 +1,32 @@
 /**
- * Shift Schedule 2026+ Web Application & PWA
- * Refactored Modular 5-Shift Generator with Multi-Year Support, Mobile Month Modal, Notes Persistence, Auto-Focus Today, User Statistics, Offline Outbox & Telegram Integration
+ * Shift Schedule 2026+ Web Application & PWA (v1.3)
+ * Modular 5-Shift Generator (А, Б, В, Г, Д) with Multi-Year Support,
+ * Persistent Shift Filter, Offline SVG Icons, Mobile Month Modal,
+ * Notes Persistence, Auto-Focus Today, and Hardened Feedback API.
  */
 
 (function () {
   'use strict';
 
-  // --- 1. PWA Service Worker Registration with Auto Update ---
+  // --- 0. Local Inline SVG Icons (100% Offline Ready) ---
+  const Icons = {
+    calendar: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+    editNote: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+    arrowOutward: `<svg class="icon open-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`,
+    trash: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`
+  };
+
+  // --- 1. PWA Service Worker Registration (Safe Update Notification) ---
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js')
         .then((reg) => {
-          console.log('Service Worker registered with scope:', reg.scope);
           reg.onupdatefound = () => {
             const installingWorker = reg.installing;
             if (installingWorker) {
               installingWorker.onstatechange = () => {
                 if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  console.log('New Service Worker content available; refreshing...');
-                  window.location.reload();
+                  Utils.showToast("Доступне оновлення додатку — оновіть сторінку", 5000);
                 }
               };
             }
@@ -32,6 +40,7 @@
 
   // --- 2. Constants & Configuration ---
   const CONFIG = {
+    CANONICAL_URL: "https://sunpp-shift-schedule.vercel.app/",
     REF_DATE_UTC: Date.UTC(2026, 0, 1),
     CYCLE_PATTERN: [1, 1, 1, null, null, 3, 3, 3, null, null, 2, 2, 2, null, null],
     SHIFTS_LIST: ["А", "Б", "В", "Г", "Д"],
@@ -46,7 +55,8 @@
       THEME: "shift_schedule_theme",
       FEEDBACKS: "shift_schedule_feedbacks",
       USAGE_STATS: "shift_schedule_usage_stats_v1",
-      OUTBOX: "shift_schedule_outbox_v1"
+      OUTBOX: "shift_schedule_outbox_v2",
+      ACTIVE_FILTER: "shift_schedule_active_filter_v1"
     },
     MOBILE_BREAKPOINT_QUERY: "(max-width: 768px)"
   };
@@ -54,35 +64,37 @@
   // --- 3. Application State ---
   const State = {
     today: new Date(),
+    todayKey: "",
     currentYear: new Date().getFullYear() || 2026,
     activeFilter: "all",
     activeNoteTarget: null,
     selectedRating: 5,
-    // Mobile Month Modal state
     currentModalMonthIdx: 0,
-    isMonthModalOpen: false,
-    ignoreMonthFocusGuard: false
+    isMonthModalOpen: false
   };
 
   // --- 4. Storage & Utility Helpers ---
   const Utils = {
     _toastTimer: null,
 
-    // Returns human‑readable shift name based on numeric code
     getShiftName(shift) {
       switch (shift) {
-        case 1:
-          return "Нічна"; // night
-        case 2:
-          return "Ранкова"; // morning
-        case 3:
-          return "Вечірня"; // evening
-        default:
-          return "";
+        case 1: return "Нічна";
+        case 2: return "Ранкова";
+        case 3: return "Вечірня";
+        default: return "";
       }
     },
 
-    // Returns compact icon for table cell status badge
+    pluralizeDays(n) {
+      const abs = Math.abs(n) % 100;
+      const last = abs % 10;
+      if (abs >= 11 && abs <= 19) return `${n} днів`;
+      if (last === 1) return `${n} день`;
+      if (last >= 2 && last <= 4) return `${n} дні`;
+      return `${n} днів`;
+    },
+
     getStatusIcon(statusTag) {
       if (!statusTag || statusTag === "normal") return "";
       if (statusTag.includes("Лікарняний")) return "✚";
@@ -178,21 +190,20 @@
         stats.visitCount = (stats.visitCount || 0) + 1;
         stats.lastVisit = new Date().toISOString();
         Utils.safeSetItem(CONFIG.STORAGE_KEYS.USAGE_STATS, JSON.stringify(stats));
-        
-        // Track visit globally via server (Vercel KV) instead of spamming Telegram directly
+
         setTimeout(() => {
           if (navigator.onLine) {
             fetch(`/api/track-visit`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ 
+              body: JSON.stringify({
                 isFirstVisit: stats.visitCount === 1,
                 visitCount: stats.visitCount
               })
             }).catch(() => {});
           }
         }, 2000);
-        
+
         return stats;
       } catch (e) {
         return { visitCount: 1, firstVisit: new Date().toISOString(), lastVisit: new Date().toISOString() };
@@ -203,6 +214,9 @@
       try {
         const raw = Utils.safeGetItem(CONFIG.STORAGE_KEYS.NOTES);
         let notes = raw ? JSON.parse(raw) : {};
+        if (!notes || typeof notes !== 'object' || Array.isArray(notes)) {
+          notes = {};
+        }
         let modified = false;
         const emojiMap = {
           "🏖️ Відпустка": "⛱︎ Відпустка",
@@ -253,7 +267,6 @@
       const baseIdx = CONFIG.SHIFT_BASE_INDICES[shiftGroup];
       if (baseIdx === undefined) return null;
 
-      // Mathematical positive modulo handles past and future centuries correctly
       const cycleIdx = ((baseIdx + diffDays) % 15 + 15) % 15;
       return CONFIG.CYCLE_PATTERN[cycleIdx];
     },
@@ -304,10 +317,10 @@
 
   // --- 8. Telegram & Outbox Service ---
   const TelegramService = {
-    queueOutboxItem(text, successToast) {
+    queueOutboxItem(payload, successToast) {
       try {
         const outbox = JSON.parse(Utils.safeGetItem(CONFIG.STORAGE_KEYS.OUTBOX, "[]"));
-        outbox.push({ text, successToast, timestamp: Date.now() });
+        outbox.push({ payload, successToast, timestamp: Date.now() });
         Utils.safeSetItem(CONFIG.STORAGE_KEYS.OUTBOX, JSON.stringify(outbox));
       } catch (e) {
         console.warn("Outbox queue error:", e);
@@ -318,20 +331,21 @@
       if (!navigator.onLine) return;
       try {
         const outbox = JSON.parse(Utils.safeGetItem(CONFIG.STORAGE_KEYS.OUTBOX, "[]"));
-        if (outbox.length === 0) return;
+        if (!Array.isArray(outbox) || outbox.length === 0) return;
 
         const remaining = [];
         for (const item of outbox) {
           try {
+            const bodyPayload = item.payload || { text: item.text };
             const res = await fetch(`/api/send-message`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text: item.text })
+              body: JSON.stringify(bodyPayload)
             });
             const data = await res.json();
             if (data.ok && item.successToast) {
               Utils.showToast(item.successToast);
-            } else if (!data.ok) {
+            } else if (!data.ok && res.status >= 500) {
               remaining.push(item);
             }
           } catch {
@@ -344,9 +358,9 @@
       }
     },
 
-    sendOrQueue(textMessage, successMsg, offlineMsg) {
+    sendOrQueue(payload, successMsg, offlineMsg) {
       if (!navigator.onLine) {
-        this.queueOutboxItem(textMessage, successMsg);
+        this.queueOutboxItem(payload, successMsg);
         Utils.showToast(offlineMsg);
         return;
       }
@@ -354,18 +368,19 @@
       fetch(`/api/send-message`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: textMessage
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.ok) {
+        body: JSON.stringify(payload)
+      }).then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
           Utils.showToast(successMsg);
+        } else if (res.status === 429) {
+          Utils.showToast("Забагато запитів. Спробуйте пізніше.");
         } else {
-          this.queueOutboxItem(textMessage, successMsg);
+          this.queueOutboxItem(payload, successMsg);
           Utils.showToast(offlineMsg);
         }
       }).catch(() => {
-        this.queueOutboxItem(textMessage, successMsg);
+        this.queueOutboxItem(payload, successMsg);
         Utils.showToast(offlineMsg);
       });
     }
@@ -511,6 +526,8 @@
         State.activeFilter = filterValue;
       }
 
+      Utils.safeSetItem(CONFIG.STORAGE_KEYS.ACTIVE_FILTER, State.activeFilter);
+
       if (clickedBtn && typeof clickedBtn.blur === "function") {
         clickedBtn.blur();
       }
@@ -574,7 +591,7 @@
       const monthCard = document.createElement("div");
       monthCard.className = "month-card";
 
-      let metaText = `${daysInMonth} днів`;
+      let metaText = Utils.pluralizeDays(daysInMonth);
       if (State.activeFilter !== "all") {
         const stats = ShiftEngine.calculateMonthStats(State.activeFilter, year, monthIdx);
         metaText = `${daysInMonth} дн. • Зміна ${State.activeFilter}: ${stats.workDays} роб. / ${stats.offDays} вих.`;
@@ -604,7 +621,6 @@
       monthCard.setAttribute("role", "button");
       monthCard.setAttribute("aria-label", `Відкрити графік: ${CONFIG.MONTH_NAMES[monthIdx]} ${year}`);
 
-      // Count notes stored for this month (filtered by shift if filter active)
       const monthPrefix = `${year}-${String(monthIdx + 1).padStart(2, '0')}-`;
       let noteCount = 0;
       Object.keys(notes).forEach(key => {
@@ -618,7 +634,7 @@
       const noteBtnClass = noteCount > 0 ? "btn-month-note has-notes" : "btn-month-note";
       const noteCountText = noteCount > 0 ? `<span class="note-count-badge">${noteCount}</span>` : ``;
 
-      let metaText = `${daysInMonth} днів`;
+      let metaText = Utils.pluralizeDays(daysInMonth);
       if (State.activeFilter !== "all") {
         const stats = ShiftEngine.calculateMonthStats(State.activeFilter, year, monthIdx);
         metaText = `Зміна ${State.activeFilter}: ${stats.workDays} роб.`;
@@ -627,18 +643,18 @@
       monthCard.innerHTML = `
         <div class="month-header">
           <div class="month-title" style="display:flex; align-items:center; gap:8px;">
-            <span class="material-symbols-outlined" style="font-size: 1.2rem;">calendar_month</span>
+            ${Icons.calendar}
             <span>${CONFIG.MONTH_NAMES[monthIdx]} ${year}</span>
           </div>
           <div class="month-meta">${metaText}</div>
         </div>
         <div class="month-card-preview">
           <div class="${noteBtnClass}">
-            <span class="material-symbols-outlined" style="font-size: 1.1rem;">edit_note</span>
+            ${Icons.editNote}
             <span>Нотатки</span>
             ${noteCountText}
           </div>
-          <span class="material-symbols-outlined open-arrow" style="color: var(--text-secondary);">arrow_outward</span>
+          ${Icons.arrowOutward}
         </div>
       `;
 
@@ -646,16 +662,7 @@
         MonthModalController.open(year, monthIdx);
       };
 
-      monthCard.addEventListener("click", () => {
-        triggerOpen();
-      });
-
-      monthCard.addEventListener("focus", () => {
-        // Only open on focus if not guarded against focus loop after modal close
-        if (!State.ignoreMonthFocusGuard && !State.isMonthModalOpen) {
-          triggerOpen();
-        }
-      });
+      monthCard.addEventListener("click", triggerOpen);
 
       monthCard.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -674,14 +681,14 @@
         if (todayCell && !State.isMonthModalOpen) {
           todayCell.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
         }
-      }, 350);
+      }, 300);
     }
   };
 
-  // --- 11. Mobile Month Modal Controller ---
+  // --- 11. Month Modal Controller ---
   const MonthModalController = {
     open(year, monthIdx) {
-      if (State.isMonthModalOpen || State.ignoreMonthFocusGuard) return;
+      if (State.isMonthModalOpen) return;
       State.isMonthModalOpen = true;
       State.currentModalMonthIdx = monthIdx;
 
@@ -697,22 +704,12 @@
     close() {
       if (!State.isMonthModalOpen) return;
       State.isMonthModalOpen = false;
-      State.ignoreMonthFocusGuard = true;
 
       const monthModal = document.getElementById("monthModal");
       if (monthModal) {
         monthModal.classList.remove("active");
         Utils.updateModalScrollLock();
       }
-
-      // Blur currently active element to prevent immediate focus loop when modal closes
-      if (document.activeElement) {
-        document.activeElement.blur();
-      }
-
-      setTimeout(() => {
-        State.ignoreMonthFocusGuard = false;
-      }, 400);
     },
 
     renderCurrentMonth() {
@@ -731,9 +728,10 @@
 
       if (monthModalTitle) monthModalTitle.textContent = `${CONFIG.MONTH_NAMES[monthIdx]} ${year}`;
       if (monthModalSubtitle) {
+        const daysText = Utils.pluralizeDays(daysInMonth);
         monthModalSubtitle.textContent = State.activeFilter === "all"
-          ? `${daysInMonth} днів • Загальний графік`
-          : `${daysInMonth} днів • Фільтр: Зміна ${State.activeFilter}`;
+          ? `${daysText} • Загальний графік`
+          : `${daysText} • Зміна ${State.activeFilter}`;
       }
 
       if (monthModalStatsBar) {
@@ -762,7 +760,6 @@
       });
       monthModalTableContainer.appendChild(tableWrapper);
 
-      // Update Prev / Next buttons state
       if (btnPrevMonthModal) {
         btnPrevMonthModal.disabled = (monthIdx === 0 && year <= 1900);
       }
@@ -800,6 +797,7 @@
     goToToday() {
       const now = new Date();
       State.today = now;
+      State.todayKey = Utils.formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
       const targetYear = now.getFullYear();
       const targetMonth = now.getMonth();
 
@@ -964,10 +962,10 @@
         item.title = "Натисніть, щоб редагувати нотатку";
         item.innerHTML = `
           <div>
-            <div class="note-meta">📅 ${Utils.escapeHtml(dateStr)} | Зміна ${Utils.escapeHtml(shiftGroup)} [${Utils.escapeHtml(statusDisplay)}]</div>
+            <div class="note-meta">${Utils.escapeHtml(dateStr)} • Зміна ${Utils.escapeHtml(shiftGroup)} [${Utils.escapeHtml(statusDisplay)}]</div>
             <div class="note-text">${Utils.escapeHtml(note.text || 'Без тексту')}</div>
           </div>
-          <button type="button" class="btn-delete-note" title="Видалити" aria-label="Видалити">🗑️</button>
+          <button type="button" class="btn-delete-note" title="Видалити" aria-label="Видалити">${Icons.trash}</button>
         `;
 
         item.addEventListener("click", () => {
@@ -1008,17 +1006,22 @@
     }
   };
 
-  // --- 14. QR Code Modal Controller ---
+  // --- 14. QR Code Modal Controller (100% Offline Asset) ---
   const QrController = {
+    getShareUrl() {
+      const origin = window.location.origin;
+      if (origin && origin.startsWith("http") && !origin.includes("localhost") && !origin.includes("127.0.0.1")) {
+        return `${origin}/`;
+      }
+      return CONFIG.CANONICAL_URL;
+    },
+
     open() {
       const qrImage = document.getElementById("qrImage");
       const qrModal = document.getElementById("qrModal");
 
-      const currentUrl = window.location.href;
-
-      if (qrImage) {
-        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(currentUrl)}&margin=10`;
-        qrImage.src = qrApiUrl;
+      if (qrImage && !qrImage.getAttribute("src")) {
+        qrImage.src = "./icons/qr-code.png";
       }
 
       if (qrModal) {
@@ -1036,11 +1039,11 @@
     },
 
     copyUrl() {
-      const url = window.location.href;
+      const url = this.getShareUrl();
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(() => {
-          Utils.showToast("📋 Посилання скопійовано в буфер обміну!");
+          Utils.showToast("Посилання скопійовано в буфер обміну!");
         }).catch(() => {
           this.fallbackCopy(url);
         });
@@ -1052,8 +1055,6 @@
     fallbackCopy(text) {
       const textArea = document.createElement("textarea");
       textArea.value = text;
-      
-      // Prevent scrolling to bottom of page in MS Edge.
       textArea.style.top = "0";
       textArea.style.left = "0";
       textArea.style.position = "fixed";
@@ -1064,20 +1065,20 @@
 
       try {
         document.execCommand('copy');
-        Utils.showToast("📋 Посилання скопійовано!");
+        Utils.showToast("Посилання скопійовано!");
       } catch (err) {
-        console.error('Fallback: Oops, unable to copy', err);
+        console.error('Fallback copy error:', err);
       }
 
       document.body.removeChild(textArea);
     },
 
     shareNative() {
-      const url = window.location.href;
+      const url = this.getShareUrl();
       if (navigator.share) {
         navigator.share({
-          title: "Графік змін",
-          text: "Перегляд графіка змін 2025-2030+",
+          title: "Графік змін ВП ПАЕС",
+          text: "Графік змін ВП ПАЕС — 5 змін (А, Б, В, Г, Д)",
           url: url
         }).catch(() => {});
       } else {
@@ -1143,23 +1144,21 @@
         text
       };
 
-      const feedbacks = JSON.parse(Utils.safeGetItem(CONFIG.STORAGE_KEYS.FEEDBACKS, "[]"));
+      let feedbacks = [];
+      try {
+        const parsed = JSON.parse(Utils.safeGetItem(CONFIG.STORAGE_KEYS.FEEDBACKS, "[]"));
+        if (Array.isArray(parsed)) feedbacks = parsed;
+      } catch {
+        feedbacks = [];
+      }
       feedbacks.push(feedbackData);
       Utils.safeSetItem(CONFIG.STORAGE_KEYS.FEEDBACKS, JSON.stringify(feedbacks));
 
-      const stars = "⭐".repeat(feedbackData.rating);
-      const textMessage = `
-⚡ <b>Новий відгук з додатку Графік змін!</b>
-
-<b>Оцінка:</b> ${stars} (${feedbackData.rating}/5)
-<b>Контакт:</b> ${Utils.escapeHtml(feedbackData.contact || 'Не вказано')}
-<b>Дата:</b> ${new Date().toLocaleString('uk-UA')}
-
-<b>Текст відгуку:</b>
-${Utils.escapeHtml(feedbackData.text)}
-      `.trim();
-
-      TelegramService.sendOrQueue(textMessage, "Відгук успішно надіслано! ✅", "Відгук збережено в офлайн-чергу");
+      TelegramService.sendOrQueue(
+        { rating: feedbackData.rating, contact: feedbackData.contact, text: feedbackData.text },
+        "Відгук успішно надіслано!",
+        "Відгук збережено в офлайн-чергу"
+      );
       this.close();
     }
   };
@@ -1169,7 +1168,7 @@ ${Utils.escapeHtml(feedbackData.text)}
     init() {
       const installAppModal = document.getElementById("installAppModal");
       const appHeaderTitle = document.getElementById("appHeaderTitle");
-      
+
       if (appHeaderTitle) {
         appHeaderTitle.addEventListener("click", () => {
           if (installAppModal) {
@@ -1188,7 +1187,7 @@ ${Utils.escapeHtml(feedbackData.text)}
         }
       });
     },
-    
+
     close() {
       const installAppModal = document.getElementById("installAppModal");
       if (installAppModal) {
@@ -1201,23 +1200,46 @@ ${Utils.escapeHtml(feedbackData.text)}
   // --- 17. App Orchestrator & Event Handlers ---
   const App = {
     init() {
+      const now = new Date();
+      State.today = now;
+      State.todayKey = Utils.formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+      State.currentYear = now.getFullYear() || 2026;
+
+      // Restore persisted shift filter
+      const savedFilter = Utils.safeGetItem(CONFIG.STORAGE_KEYS.ACTIVE_FILTER, "all");
+      if (savedFilter === "all" || CONFIG.SHIFTS_LIST.includes(savedFilter)) {
+        State.activeFilter = savedFilter;
+      }
+
       StorageService.trackUsage();
       ThemeService.init();
       FilterController.syncUI();
       this.setupEventListeners();
       CalendarRenderer.render();
       TelegramService.flushOutbox();
-
-      // Під час завантаження: відкриваємо модальне вікно з поточним місяцем та скролимо до поточного числа
-      const now = State.today;
-      if (State.currentYear === now.getFullYear()) {
-        MonthModalController.open(State.currentYear, now.getMonth());
-        MonthModalController.scrollToToday();
-      } else {
-        CalendarRenderer.scrollToToday();
-      }
-
       InstallAppController.init();
+
+      if (State.currentYear === now.getFullYear()) {
+        if (Utils.isMobileView()) {
+          MonthModalController.open(State.currentYear, now.getMonth());
+          MonthModalController.scrollToToday();
+        } else {
+          CalendarRenderer.scrollToToday();
+        }
+      }
+    },
+
+    refreshIfDateChanged() {
+      const now = new Date();
+      const newKey = Utils.formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+      if (newKey !== State.todayKey) {
+        State.today = now;
+        State.todayKey = newKey;
+        CalendarRenderer.render();
+        if (State.isMonthModalOpen) {
+          MonthModalController.renderCurrentMonth();
+        }
+      }
     },
 
     setupEventListeners() {
@@ -1279,7 +1301,6 @@ ${Utils.escapeHtml(feedbackData.text)}
         });
       });
 
-      // Close filter accordion when clicking outside
       document.addEventListener("click", (e) => {
         if (filterAccordion && filterAccordion.hasAttribute("open") && !filterAccordion.contains(e.target)) {
           filterAccordion.removeAttribute("open");
@@ -1353,8 +1374,8 @@ ${Utils.escapeHtml(feedbackData.text)}
         { id: "notesListModal", close: () => NotesListController.close() },
         { id: "qrModal", close: () => QrController.close() },
         { id: "feedbackModal", close: () => FeedbackController.close() },
-        { id: "monthModal", close: () => MonthModalController.close() },
-        { id: "installAppModal", close: () => InstallAppController.close() }
+        { id: "installAppModal", close: () => InstallAppController.close() },
+        { id: "monthModal", close: () => MonthModalController.close() }
       ];
 
       modalMap.forEach(item => {
@@ -1400,7 +1421,14 @@ ${Utils.escapeHtml(feedbackData.text)}
       // Online status change auto-flush outbox
       window.addEventListener("online", () => TelegramService.flushOutbox());
 
-      // Responsive media query listener to automatically toggle mobile/desktop views on resize or rotation
+      // Refresh if midnight rolled over while app was backgrounded
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          this.refreshIfDateChanged();
+        }
+      });
+
+      // Responsive media query listener
       const mediaQuery = window.matchMedia(CONFIG.MOBILE_BREAKPOINT_QUERY);
       if (mediaQuery.addEventListener) {
         mediaQuery.addEventListener("change", () => CalendarRenderer.render());

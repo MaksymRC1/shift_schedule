@@ -8,17 +8,19 @@
       content="Інтерактивний календар та графік змін ВП ПАЕС для 5 змін (А, Б, В, Г, Д). Мультирічний розклад, персональні нотатки, офлайн доступ через PWA."
     />
     <meta name="keywords" content="графік змін, ВП ПАЕС, ПАЕС, робочий графік, Південноукраїнська АЕС, календар змін, розклад роботи, 5 змін, А Б В Г Д, PWA, застосунок" />
-    
+
     <!-- Open Graph (Facebook, Viber, Telegram) -->
     <meta property="og:title" content="Графік змін ВП ПАЕС" />
-    <meta property="og:description" content="Інтерактивний PWA додаток для ведення графіку робочих змін ВП ПАЕС (А, Б, В, Г, Д) з можливістю додавання нотаток та зручним офлайн доступом." />
+    <meta property="og:description" content="Інтерактивний PWA додаток для ведення графіку робочих змін ВП ПАЕС (А, Б, В, Г, Д) з можлистю додавання нотаток та зручним офлайн доступом." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sunpp-shift-schedule.vercel.app/" />
     <meta property="og:site_name" content="Графік змін ВП ПАЕС" />
     <meta property="og:image" content="https://sunpp-shift-schedule.vercel.app/icons/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Графік змін ВП ПАЕС" />
     <meta name="twitter:description" content="Інтерактивний додаток для ведення графіку робочих змін ВП ПАЕС. Працює офлайн." />
     <meta name="twitter:image" content="https://sunpp-shift-schedule.vercel.app/icons/og-image.png" />
@@ -30,7 +32,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Графік ПАЕС" />
     <link rel="icon" type="image/png" sizes="48x48" href="./favicon.png" />
-    <link rel="apple-touch-icon" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
 
     <title>Графік змін ВП ПАЕС</title>
@@ -40,12 +42,13 @@
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    
+
     <!-- Vercel Speed Insights -->
     <script>
       window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
+
     <!-- Structured Data (JSON-LD) for SEO -->
     <script type="application/ld+json">
     {
@@ -62,7 +65,6 @@
       "description": "Інтерактивний календар та графік змін ВП ПАЕС для 5 змін (А, Б, В, Г, Д) з підтримкою офлайн роботи, персональними нотатками та QR-кодом для поширення."
     }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL,GRAD,opsz@400,0,0,24" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -70,18 +72,26 @@
     <header class="app-header">
       <div class="header-container">
         <div class="title-group">
-          <h1 id="appHeaderTitle" style="cursor: pointer; transition: all 0.3s ease;"><span class="material-symbols-outlined" style="vertical-align: text-bottom;">bolt</span> Графік змін<span style="font-size: 0.85rem; font-weight: normal; color: var(--text-secondary); margin-left: 8px; vertical-align: middle;">v1.2</span></h1>
+          <h1 id="appHeaderTitle" title="Натисніть, щоб дізнатися як встановити додаток">
+            <svg class="icon icon-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            <span>Графік змін</span>
+            <span class="app-version">v1.3</span>
+          </h1>
           <button id="btnThemeToggle" class="theme-toggle-modern" aria-label="Перемикач теми" title="Змінити тему" role="switch" aria-checked="false">
             <span class="toggle-track">
-              <span class="toggle-icon sun"><span class="material-symbols-outlined" style="font-size: 16px;">light_mode</span></span>
-              <span class="toggle-icon moon"><span class="material-symbols-outlined" style="font-size: 16px;">dark_mode</span></span>
+              <span class="toggle-icon sun" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              </span>
+              <span class="toggle-icon moon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </span>
               <span class="toggle-thumb"></span>
             </span>
           </button>
         </div>
 
         <div class="controls-bar">
-          <!-- Year Selector (Only Arrow Controls) -->
+          <!-- Year Selector -->
           <div class="year-selector">
             <button id="btnPrevYear" class="btn-nav" title="Попередній рік" aria-label="Попередній рік">◀</button>
             <input type="number" id="yearInput" class="year-display" min="1900" max="2100" value="2026" aria-label="Рік" />
@@ -89,13 +99,13 @@
           </div>
 
           <button id="btnTodayHeader" class="btn-action btn-today" title="Перейти до сьогодні" aria-label="Сьогодні">
-            <span class="material-symbols-outlined" style="font-size: 18px;">today</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></svg>
             <span class="btn-today-label">Сьогодні</span>
           </button>
 
           <details class="legend-accordion" id="filterAccordion">
-            <summary aria-label="Фільтр змін" title="Фільтр змін" style="justify-content: center; gap: 6px;">
-              <span class="material-symbols-outlined" style="font-size: 20px;">filter_list</span>
+            <summary aria-label="Фільтр змін" title="Фільтр змін">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
               <span id="activeFilterBadge" class="filter-badge-text">Всі</span>
             </summary>
             <section class="toolbar-section">
@@ -110,6 +120,7 @@
                 <button type="button" class="btn-filter" data-filter="Г">Г</button>
                 <button type="button" class="btn-filter" data-filter="Д">Д</button>
               </div>
+
               <div class="shift-legend-mini" aria-label="Легенда змін">
                 <span class="legend-pill shift-1-pill"><b>1</b> Нічна</span>
                 <span class="legend-pill shift-2-pill"><b>2</b> Ранкова</span>
@@ -121,9 +132,18 @@
 
         <!-- Header Nav (Desktop) / Bottom Nav (Mobile) -->
         <nav class="action-buttons" role="navigation" aria-label="Головне меню">
-          <button class="btn-action btn-notes-list"><span class="material-symbols-outlined nav-icon">edit_note</span><span class="nav-text">Нотатки</span></button>
-          <button class="btn-action btn-qr-code"><span class="material-symbols-outlined nav-icon">qr_code_scanner</span><span class="nav-text">QR-код</span></button>
-          <button class="btn-action btn-feedback"><span class="material-symbols-outlined nav-icon">chat</span><span class="nav-text">Відгук</span></button>
+          <button class="btn-action btn-notes-list">
+            <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span class="nav-text">Нотатки</span>
+          </button>
+          <button class="btn-action btn-qr-code">
+            <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/></svg>
+            <span class="nav-text">QR-код</span>
+          </button>
+          <button class="btn-action btn-feedback">
+            <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="nav-text">Відгук</span>
+          </button>
         </nav>
       </div>
     </header>
@@ -134,7 +154,7 @@
       <section id="calendarContainer" class="months-grid" aria-label="Календар змін"></section>
     </main>
 
-    <!-- Modal: Mobile Month Calendar Drawer (For Mobile View) -->
+    <!-- Modal: Month Calendar Drawer -->
     <div id="monthModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="monthModalTitle">
       <div class="modal-card month-modal-card">
         <div class="drawer-handle"></div>
@@ -144,9 +164,15 @@
             <span id="monthModalSubtitle" class="month-meta"></span>
           </div>
           <div class="month-modal-controls">
-            <button id="btnPrevMonthModal" class="btn-action btn-month-nav" title="Попередній місяць" aria-label="Попередній місяць"><span class="material-symbols-outlined">chevron_left</span></button>
-            <button id="btnTodayModal" class="btn-action btn-month-nav" title="Сьогодні" aria-label="Сьогодні"><span class="material-symbols-outlined" style="font-size: 19px;">today</span></button>
-            <button id="btnNextMonthModal" class="btn-action btn-month-nav" title="Наступний місяць" aria-label="Наступний місяць"><span class="material-symbols-outlined">chevron_right</span></button>
+            <button id="btnPrevMonthModal" class="btn-action btn-month-nav" title="Попередній місяць" aria-label="Попередній місяць">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button id="btnTodayModal" class="btn-action btn-month-nav" title="Сьогодні" aria-label="Сьогодні">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></svg>
+            </button>
+            <button id="btnNextMonthModal" class="btn-action btn-month-nav" title="Наступний місяць" aria-label="Наступний місяць">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
           <button id="btnCloseMonthModal" class="btn-close" aria-label="Закрити">&times;</button>
         </div>
@@ -221,8 +247,8 @@
             type="text"
             id="notesSearchInput"
             class="form-input"
-            placeholder="🔍 Пошук по нотаткам, датам, змінам..."
-            aria-label="Пошук нотаток"
+            placeholder="🔍 Пошук за нотатками, датами, змінами..."
+            aria-label="Пошук за нотатками"
           />
           <div id="notesListContainer" class="notes-list-container"></div>
         </div>
@@ -242,9 +268,8 @@
             Відскануйте QR-код камерою смартфона, щоб відкрити графік змін
           </p>
           <div id="qrContainer" class="qr-container">
-            <img id="qrImage" src="" alt="QR Code" style="width: 220px; height: 220px; border-radius: 12px; border: 2px solid var(--border-color);" />
+            <img id="qrImage" src="./icons/qr-code.png" alt="QR Code" width="220" height="220" style="width: 220px; height: 220px; border-radius: 12px; border: 2px solid var(--border-color);" />
           </div>
-
         </div>
         <div class="modal-footer" style="justify-content: center; width: 100%;">
           <button id="btnCopyUrl" class="btn-action">Копіювати посилання</button>
@@ -258,7 +283,7 @@
       <div class="modal-card" style="max-width: 480px;">
         <div class="drawer-handle"></div>
         <div class="modal-header">
-          <h2 id="feedbackTitle" class="modal-title">Зворотній зв'язок</h2>
+          <h2 id="feedbackTitle" class="modal-title">Зворотний зв'язок</h2>
           <button id="btnCloseFeedbackModal" class="btn-close" aria-label="Закрити">&times;</button>
         </div>
         <div class="modal-body">
@@ -281,8 +306,6 @@
             <label class="form-label" for="feedbackText">Повідомлення:</label>
             <textarea id="feedbackText" class="form-textarea" rows="4" placeholder="Опишіть ваші враження, пропозиції або зауваження..."></textarea>
           </div>
-
-
         </div>
         <div class="modal-footer">
           <button id="btnCancelFeedback" class="btn-action">Скасувати</button>
@@ -300,24 +323,34 @@
           <button id="btnCloseInstallModal" class="btn-close" aria-label="Закрити">&times;</button>
         </div>
         <div class="modal-body">
-          <p class="modal-text" style="margin-bottom: 15px; font-size: 1rem; color: var(--text-secondary);">
+          <p class="modal-text" style="margin-bottom: 12px; font-size: 0.96rem; color: var(--text-secondary);">
             Цей сайт є повноцінним додатком (PWA). Встановіть його на свій пристрій, щоб він працював без інтернету, відкривався на весь екран та був завжди під рукою!
           </p>
-          
-          <div style="background: var(--surface-variant); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
-            <h3 style="font-size: 1.05rem; margin-bottom: 10px; color: var(--text-primary);"><span class="material-symbols-outlined" style="vertical-align: middle; font-size: 1.2rem;">apple</span> iOS (Safari)</h3>
-            <ol style="margin-left: 20px; color: var(--text-secondary); line-height: 1.5; font-size: 0.95rem;">
-              <li>Натисніть кнопку <b>Поділитися</b> <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 1.1rem;">ios_share</span> внизу екрана</li>
-              <li>Оберіть <b>"На екран Домашній"</b> (Add to Home Screen)</li>
-              <li>Натисніть <b>"Додати"</b></li>
+
+          <div class="install-platform-card">
+            <h3 class="install-platform-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
+              <span>iOS (Safari)</span>
+            </h3>
+            <ol class="install-steps-list">
+              <li>
+                Натисніть кнопку <b>Поділитися</b>
+                <svg class="icon inline-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                внизу екрана
+              </li>
+              <li>Оберіть <b>«На екран “Домой”» / «На домашній екран»</b></li>
+              <li>Натисніть <b>«Додати»</b></li>
             </ol>
           </div>
 
-          <div style="background: var(--surface-variant); padding: 15px; border-radius: 12px;">
-            <h3 style="font-size: 1.05rem; margin-bottom: 10px; color: var(--text-primary);"><span class="material-symbols-outlined" style="vertical-align: middle; font-size: 1.2rem;">android</span> Android (Chrome)</h3>
-            <ol style="margin-left: 20px; color: var(--text-secondary); line-height: 1.5; font-size: 0.95rem;">
+          <div class="install-platform-card">
+            <h3 class="install-platform-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+              <span>Android (Chrome)</span>
+            </h3>
+            <ol class="install-steps-list">
               <li>Натисніть меню <b>⋮</b> у правому верхньому куті</li>
-              <li>Оберіть <b>"Встановити додаток"</b> або <b>"Додати на гол. екран"</b></li>
+              <li>Оберіть <b>«Встановити додаток»</b> або <b>«Додати на головний екран»</b></li>
             </ol>
           </div>
         </div>
@@ -329,8 +362,6 @@
 
     <!-- Notification Toast Container -->
     <div id="toastNotification" class="toast-notification" role="status" aria-live="polite"></div>
-
-
 
     <script src="app.js"></script>
   </body>

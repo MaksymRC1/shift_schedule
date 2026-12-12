@@ -1,5 +1,6 @@
 /* Global Design System & Variables */
 :root {
+  color-scheme: dark;
   --bg-primary: #0f172a;
   --bg-secondary: #1e293b;
   --bg-card: #1e293b;
@@ -25,11 +26,12 @@
   --accent-color: #6366f1;
   --accent-hover: #4f46e5;
   --primary-color: #818cf8;
-  --surface-variant: rgba(99, 102, 241, 0.1);
-  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  --surface-variant: rgba(99, 102, 241, 0.12);
+  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg-primary: #f8fafc;
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
@@ -51,7 +53,7 @@
   --weekend-text: #d97706;
   --primary-color: #6366f1;
   --surface-variant: rgba(99, 102, 241, 0.08);
-  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
 }
 
 * {
@@ -59,6 +61,30 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-secondary);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 body {
@@ -73,7 +99,15 @@ body {
 /* Prevent body scrolling when a modal dialog is open */
 body.modal-open {
   overflow: hidden !important;
-  touch-action: none;
+}
+
+/* Inline SVG Icons */
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 /* App Header & Navbar */
@@ -94,13 +128,13 @@ body.modal-open {
   right: 0;
   bottom: 0;
   z-index: -1;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 
 [data-theme="light"] .app-header::before {
-  background: rgba(248, 250, 252, 0.85);
+  background: rgba(248, 250, 252, 0.9);
 }
 
 .header-container {
@@ -120,18 +154,41 @@ body.modal-open {
 }
 
 .title-group h1 {
-  font-size: clamp(1.2rem, 4vw, 1.5rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(1.15rem, 4vw, 1.45rem);
   font-weight: 700;
   letter-spacing: -0.025em;
+  cursor: pointer;
+  transition: opacity 0.2s ease, filter 0.2s ease;
   background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.title-group h1:hover {
+  opacity: 0.9;
+}
+
+.icon-bolt {
+  color: #818cf8;
+  -webkit-text-fill-color: initial;
+}
+
+.app-version {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  -webkit-text-fill-color: var(--text-secondary);
+  margin-left: 2px;
 }
 
 /* Modern Pill Theme Toggle Switch */
 .theme-toggle-modern {
   background: transparent;
   border: none;
+  color: var(--text-primary);
   cursor: pointer;
   padding: 2px;
   display: inline-flex;
@@ -139,7 +196,7 @@ body.modal-open {
   outline: none;
   border-radius: 30px;
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  margin-left: 8px;
+  margin-left: 6px;
 }
 
 .theme-toggle-modern:hover {
@@ -155,7 +212,7 @@ body.modal-open {
   width: 58px;
   height: 30px;
   background: linear-gradient(135deg, #1e293b, #0f172a);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 30px;
   display: flex;
   align-items: center;
@@ -172,31 +229,44 @@ body.modal-open {
 }
 
 .toggle-icon {
-  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
   line-height: 1;
   z-index: 1;
   user-select: none;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease, color 0.3s ease;
+}
+
+.toggle-icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 .toggle-icon.sun {
-  opacity: 0.4;
-  transform: scale(0.8);
+  opacity: 0.55;
+  transform: scale(0.85);
 }
 
 .toggle-icon.moon {
   opacity: 1;
-  transform: scale(1.1);
+  color: #f8fafc;
+  transform: scale(1.05);
+}
+
+[data-theme="light"] .toggle-icon {
+  color: #ffffff;
 }
 
 [data-theme="light"] .toggle-icon.sun {
   opacity: 1;
-  transform: scale(1.1) rotate(15deg);
+  transform: scale(1.05) rotate(15deg);
 }
 
 [data-theme="light"] .toggle-icon.moon {
-  opacity: 0.4;
-  transform: scale(0.8);
+  opacity: 0.65;
+  transform: scale(0.85);
 }
 
 .toggle-thumb {
@@ -240,10 +310,10 @@ body.modal-open {
   background: transparent;
   border: none;
   color: var(--text-primary);
-  padding: 0 16px;
+  padding: 0 14px;
   height: 100%;
-  min-width: 44px;
-  font-size: 1.1rem;
+  min-width: 40px;
+  font-size: 1rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -256,15 +326,23 @@ body.modal-open {
 }
 
 .year-display {
-  padding: 0 10px;
-  font-size: 1.1rem;
+  padding: 0 6px;
+  font-size: 1.05rem;
   font-weight: 700;
   border: none;
   background: transparent;
   color: var(--text-primary);
   text-align: center;
-  width: 80px;
+  width: 68px;
   height: 100%;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.year-display::-webkit-outer-spin-button,
+.year-display::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .year-display:focus {
@@ -326,8 +404,11 @@ body.modal-open {
 /* Main Content Layout */
 .main-container {
   max-width: 1400px;
-  margin: 16px auto 0;
+  margin: 16px auto 24px;
   padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 /* Legend Accordion */
@@ -345,7 +426,7 @@ body.modal-open {
 }
 
 .legend-accordion summary {
-  padding: 0 14px;
+  padding: 0 12px;
   height: 42px;
   font-weight: 600;
   font-size: 0.9rem;
@@ -353,12 +434,14 @@ body.modal-open {
   cursor: pointer;
   list-style: none;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
+  gap: 6px;
   user-select: none;
   transition: background 0.2s;
   outline: none;
   border-radius: 10px;
+  white-space: nowrap;
 }
 
 .filter-badge-text {
@@ -368,6 +451,7 @@ body.modal-open {
   border-radius: 6px;
   background: var(--surface-variant);
   color: var(--primary-color);
+  white-space: nowrap;
 }
 
 .legend-accordion.has-active-filter .filter-badge-text {
@@ -386,7 +470,7 @@ body.modal-open {
 
 .legend-accordion summary::after {
   content: "▼";
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--text-secondary);
   transition: transform 0.3s ease;
 }
@@ -404,13 +488,13 @@ body.modal-open {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 320px;
+  width: 330px;
   z-index: 120;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
-  padding: 12px;
+  padding: 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
@@ -424,6 +508,7 @@ body.modal-open {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
+  margin-bottom: 4px;
 }
 
 .shift-filters,
@@ -545,16 +630,18 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .month-title {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .month-meta {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
 }
 
@@ -668,7 +755,7 @@ body.modal-open {
 }
 
 .custom-status-badge {
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   display: block;
   line-height: 1;
   margin-top: 2px;
@@ -682,21 +769,24 @@ body.modal-open {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  z-index: 1000;
+  background: rgba(2, 6, 23, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  z-index: 1050;
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: background 0.2s ease, visibility 0.2s ease;
   padding: 16px;
 }
 
 .modal-backdrop.active {
-  opacity: 1;
+  visibility: visible;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   pointer-events: auto;
 }
 
@@ -708,15 +798,16 @@ body.modal-open {
   max-width: 500px;
   padding: 20px;
   box-shadow: var(--shadow);
-  transform: translateY(20px);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(18px) scale(0.98);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-backdrop.active .modal-card {
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .drawer-handle {
@@ -792,6 +883,35 @@ body.modal-open {
   flex-wrap: wrap;
 }
 
+/* Install App Modal Cards */
+.install-platform-card {
+  background: var(--surface-variant);
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.install-platform-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.02rem;
+  margin-bottom: 10px;
+  color: var(--text-primary);
+}
+
+.install-steps-list {
+  margin-left: 20px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+
+.inline-share-icon {
+  margin: 0 2px;
+  color: var(--primary-color);
+}
+
 /* Star Rating Component */
 .star-rating {
   display: flex;
@@ -863,21 +983,21 @@ body.modal-open {
 }
 
 .month-card.month-card-mobile:hover,
-.month-card.month-card-mobile:focus {
+.month-card.month-card-mobile:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
   border-color: var(--accent-color);
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.25);
 }
 
 .month-card.month-card-mobile .month-header {
   border-bottom: none;
-  padding: 16px 20px 12px;
+  padding: 14px 18px 10px;
 }
 
 .month-card-preview {
-  padding: 12px 20px 16px;
+  padding: 10px 18px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -891,9 +1011,9 @@ body.modal-open {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   transition: all 0.2s;
   pointer-events: none; /* Let the card handle clicks */
@@ -915,23 +1035,24 @@ body.modal-open {
 }
 
 .month-card.month-card-mobile .open-arrow {
-  font-size: 1.4rem;
+  font-size: 1.3rem;
+  color: var(--text-secondary);
   transition: transform 0.2s ease, color 0.2s ease;
 }
 
 .month-card.month-card-mobile:hover .open-arrow,
-.month-card.month-card-mobile:focus .open-arrow {
+.month-card.month-card-mobile:focus-visible .open-arrow {
   transform: translate(3px, -3px);
-  color: #818cf8 !important;
+  color: #818cf8;
 }
 
-/* Month Modal Styling */
+/* Modal Z-Index Hierarchy */
 #monthModal {
   z-index: 1050;
 }
 
-#noteModal, #notesListModal, #qrModal, #feedbackModal {
-  z-index: 1100;
+#noteModal, #notesListModal, #qrModal, #feedbackModal, #installAppModal {
+  z-index: 1150;
 }
 
 .month-modal-card {
@@ -949,7 +1070,7 @@ body.modal-open {
 }
 
 .month-modal-header {
-  gap: 12px;
+  gap: 8px;
 }
 
 .month-modal-title-group {
@@ -970,13 +1091,14 @@ body.modal-open {
 .month-modal-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .btn-month-nav {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -994,23 +1116,47 @@ body.modal-open {
   flex-wrap: wrap;
 }
 
-/* Mobile Specific Optimizations (< 768px) */
+/* Mobile Specific Optimizations (<= 768px) */
 @media (max-width: 768px) {
   .header-container {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 10px;
   }
+
   .controls-bar {
     justify-content: space-between;
-    gap: 8px;
+    flex-wrap: nowrap;
+    gap: 6px;
   }
+
   .year-selector {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     justify-content: space-between;
   }
+
+  .btn-nav {
+    padding: 0 10px;
+    min-width: 36px;
+  }
+
   .year-display {
-    flex: 1;
+    flex: 1 1 auto;
+    width: 56px;
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 1rem;
+  }
+
+  .legend-accordion {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .legend-accordion summary {
+    padding: 0 10px;
+    gap: 5px;
   }
 
   .title-group {
@@ -1023,7 +1169,7 @@ body.modal-open {
     bottom: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    z-index: 1000 !important;
+    z-index: 900 !important;
     background: var(--bg-secondary) !important;
     border-top: 1px solid var(--border-color) !important;
     display: flex !important;
@@ -1063,36 +1209,37 @@ body.modal-open {
 
   .action-buttons .btn-action .nav-icon {
     display: inline-flex !important;
-    font-size: 1.3rem !important;
+    width: 20px !important;
+    height: 20px !important;
   }
 
   .action-buttons .btn-action .nav-text {
-    font-size: 0.65rem !important;
+    font-size: 0.68rem !important;
     font-weight: 600 !important;
-  }
-
-  /* Приховуємо кнопку "Друк" на мобільних пристроях у нижньому меню */
-  #btnPrint {
-    display: none !important;
   }
 
   .toolbar-section {
     flex-direction: column;
     align-items: stretch;
     padding: 14px 12px;
-    width: min(310px, calc(100vw - 24px));
+    width: min(320px, calc(100vw - 24px));
   }
+
   .btn-today-label {
     display: none;
   }
+
   .btn-today {
-    padding: 8px 12px;
+    padding: 8px 11px;
+    flex: 0 0 auto;
   }
+
   .shift-filters {
     justify-content: flex-start;
     width: 100%;
     padding-bottom: 2px;
   }
+
   .btn-filter {
     flex: 1;
     text-align: center;
@@ -1108,7 +1255,7 @@ body.modal-open {
     border-radius: 24px 24px 0 0;
     max-width: 100%;
     transform: translateY(100%);
-    max-height: 88vh;
+    max-height: 90vh;
     padding: 20px 16px max(24px, env(safe-area-inset-bottom, 24px)) 16px;
     border-bottom: none;
   }
@@ -1138,6 +1285,7 @@ body.modal-open {
   .toast-notification {
     left: 16px;
     right: 16px;
+    bottom: max(84px, env(safe-area-inset-bottom, 84px));
     text-align: center;
   }
 }
@@ -1147,7 +1295,7 @@ body.modal-open {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 58vh;
+  max-height: 52vh;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -1188,19 +1336,23 @@ body.modal-open {
 .btn-delete-note {
   background: transparent;
   border: 1px solid var(--border-color);
+  color: var(--text-secondary);
   border-radius: 8px;
   padding: 6px 10px;
   min-width: 38px;
   min-height: 38px;
   cursor: pointer;
-  font-size: 1rem;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   flex-shrink: 0;
 }
 
 .btn-delete-note:hover {
   background: rgba(239, 68, 68, 0.15);
   border-color: #ef4444;
+  color: #ef4444;
 }
 
 .legend-color.note-badge {
