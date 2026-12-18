@@ -28,10 +28,7 @@ function getClientIp(req) {
   return req.socket?.remoteAddress || 'unknown';
 }
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '',
-});
+const DAILY_TTL_SECONDS = 60 * 60 * 24 * 400;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -42,11 +39,14 @@ export default async function handler(req, res) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
-  if (!process.env.UPSTASH_REDIS_REST_URL && !process.env.KV_REST_API_URL) {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (!redisUrl || !redisToken) {
     return res.status(500).json({ error: 'Redis is not configured on this project' });
   }
 
   try {
+    const redis = new Redis({ url: redisUrl, token: redisToken });
     const { isFirstVisit } = req.body || {};
     const clientIp = getClientIp(req);
 
@@ -61,6 +61,8 @@ export default async function handler(req, res) {
     }
 
     const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+    const dailyVisitsKey = `stats:daily:visits:${dateStr}`;
+    const dailyNewKey = `stats:daily:new_users:${dateStr}`;
 
     let countAsNewUser = false;
     if (isFirstVisit === true) {
@@ -70,11 +72,13 @@ export default async function handler(req, res) {
     }
 
     const pipeline = redis.pipeline();
-    pipeline.incr(`stats:daily:visits:${dateStr}`);
+    pipeline.incr(dailyVisitsKey);
+    pipeline.expire(dailyVisitsKey, DAILY_TTL_SECONDS);
     pipeline.incr('stats:total:visits');
 
     if (countAsNewUser) {
-      pipeline.incr(`stats:daily:new_users:${dateStr}`);
+      pipeline.incr(dailyNewKey);
+      pipeline.expire(dailyNewKey, DAILY_TTL_SECONDS);
       pipeline.incr('stats:total:users');
     }
 

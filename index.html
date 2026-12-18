@@ -27,7 +27,7 @@
 
     <!-- PWA Settings & Icons -->
     <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#090d16" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Графік ПАЕС" />
@@ -65,7 +65,7 @@
       "description": "Інтерактивний календар та графік змін ВП ПАЕС для 5 змін (А, Б, В, Г, Д) з підтримкою офлайн роботи, персональними нотатками та QR-кодом для поширення."
     }
     </script>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=36" />
   </head>
   <body>
     <!-- App Header -->
@@ -73,9 +73,11 @@
       <div class="header-container">
         <div class="title-group">
           <h1 id="appHeaderTitle" title="Натисніть, щоб дізнатися як встановити додаток">
-            <svg class="icon icon-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-            <span>Графік змін</span>
-            <span class="app-version">v1.3</span>
+            <span class="brand-mark" aria-hidden="true">
+              <svg class="icon icon-bolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            </span>
+            <span class="brand-title">Графік змін</span>
+            <span class="app-version">v1.4</span>
           </h1>
           <button id="btnThemeToggle" class="theme-toggle-modern" aria-label="Перемикач теми" title="Змінити тему" role="switch" aria-checked="false">
             <span class="toggle-track">
@@ -93,9 +95,13 @@
         <div class="controls-bar">
           <!-- Year Selector -->
           <div class="year-selector">
-            <button id="btnPrevYear" class="btn-nav" title="Попередній рік" aria-label="Попередній рік">◀</button>
+            <button id="btnPrevYear" class="btn-nav" title="Попередній рік" aria-label="Попередній рік">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
             <input type="number" id="yearInput" class="year-display" min="1900" max="2100" value="2026" aria-label="Рік" />
-            <button id="btnNextYear" class="btn-nav" title="Наступний рік" aria-label="Наступний рік">▶</button>
+            <button id="btnNextYear" class="btn-nav" title="Наступний рік" aria-label="Наступний рік">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
 
           <button id="btnTodayHeader" class="btn-action btn-today" title="Перейти до сьогодні" aria-label="Сьогодні">
@@ -132,6 +138,10 @@
 
         <!-- Header Nav (Desktop) / Bottom Nav (Mobile) -->
         <nav class="action-buttons" role="navigation" aria-label="Головне меню">
+          <button class="btn-action btn-swap-open">
+            <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+            <span class="nav-text">Підміна</span>
+          </button>
           <button class="btn-action btn-notes-list">
             <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             <span class="nav-text">Нотатки</span>
@@ -150,6 +160,7 @@
 
     <!-- Main Container -->
     <main class="main-container">
+      <button type="button" id="upcomingReminderBar" class="upcoming-reminder-bar" hidden></button>
       <!-- Calendar Months Grid -->
       <section id="calendarContainer" class="months-grid" aria-label="Календар змін"></section>
     </main>
@@ -174,10 +185,55 @@
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
+          <button
+            type="button"
+            id="btnSwapHelp"
+            class="btn-close btn-swap-help"
+            aria-expanded="false"
+            aria-controls="swapHelpPopover"
+            aria-label="Інструкція до модуля Підміна"
+            title="Як користуватися «Підміною»"
+          >?</button>
           <button id="btnCloseMonthModal" class="btn-close" aria-label="Закрити">&times;</button>
         </div>
+        <div
+          id="swapHelpPopover"
+          class="swap-help-popover"
+          role="region"
+          aria-label="Інструкція з використання модуля Підміна"
+          hidden
+        >
+          <div class="swap-help-head">
+            <span class="swap-help-title">Як працює «Підміна»</span>
+            <button type="button" id="btnCloseSwapHelp" class="btn-swap-help-close" aria-label="Закрити підказку">&times;</button>
+          </div>
+          <ol class="swap-help-steps">
+            <li>Натисніть <b>«Підміна»</b> внизу (або в шапці сайту), щоб увімкнути режим вибору в таблиці 5 змін.</li>
+            <li>Крок <b>→</b> (підміна): торкніться своєї зміни (<span class="faq-badge faq-badge-1">1</span>), потім зміни колеги (<span class="faq-badge faq-badge-2">2</span>). Кнопка <b>⇄</b> міняє їх місцями.</li>
+            <li>Крок <b>↩</b> (відпрацювання, за бажанням): перейдіть на другу вкладку і виберіть пару дат (інші місяці гортаються стрілками <b>‹ ›</b>).</li>
+          </ol>
+          <div class="swap-help-actions-grid">
+            <div class="swap-help-action-item">
+              <span class="swap-help-action-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              <span>Нагадування та нотатки</span>
+            </div>
+            <div class="swap-help-action-item">
+              <span class="swap-help-action-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg></span>
+              <span>Зберегти у власні нотатки</span>
+            </div>
+            <div class="swap-help-action-item">
+              <span class="swap-help-action-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+              <span>Скопіювати посилання</span>
+            </div>
+            <div class="swap-help-action-item">
+              <span class="swap-help-action-ico"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>
+              <span>Надіслати колезі</span>
+            </div>
+          </div>
+          <p class="swap-help-tip">Коли колега відкриє посилання, обрані зміни одразу підсвітяться в його графіку.</p>
+        </div>
         <div class="modal-body month-modal-body">
-          <div class="modal-shift-filters" role="group" aria-label="Фільтр змін у модальному вікні">
+          <div id="monthModalFilters" class="modal-shift-filters" role="group" aria-label="Фільтр змін у модальному вікні">
             <button type="button" class="btn-filter active" data-filter="all" title="Всі зміни (загальний графік)">Всі</button>
             <button type="button" class="btn-filter" data-filter="А">А</button>
             <button type="button" class="btn-filter" data-filter="Б">Б</button>
@@ -186,15 +242,17 @@
             <button type="button" class="btn-filter" data-filter="Д">Д</button>
           </div>
           <div id="monthModalStatsBar" class="month-stats-bar" style="display: none;"></div>
-          <div id="monthModalTableContainer" class="table-wrapper"></div>
+          <button type="button" id="modalUpcomingReminderBar" class="upcoming-reminder-bar" hidden></button>
+          <div id="monthModalTableContainer"></div>
         </div>
-        <div class="modal-footer month-modal-footer">
-          <div class="month-modal-hint">
-            <span class="legend-color note-badge" style="display:inline-block; vertical-align:middle; margin-right:6px;"></span>
-            <span style="font-size:0.8rem; color:var(--text-secondary);">Натисніть на день, щоб додати нотатку</span>
-          </div>
-          <button id="btnDoneMonthModal" class="btn-action btn-primary">Готово</button>
+        <div id="monthModalNormalFooter" class="modal-footer month-modal-footer">
+          <button type="button" id="btnMonthModalSwap" class="btn-action btn-swap-trigger">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+            <span>Підміна</span>
+          </button>
+          <button type="button" id="btnDoneMonthModal" class="btn-action btn-primary">Готово</button>
         </div>
+        <div id="monthModalSwapTray" class="swap-tray" hidden></div>
       </div>
     </div>
 
@@ -207,10 +265,21 @@
           <button id="btnCloseNoteModal" class="btn-close" aria-label="Закрити">&times;</button>
         </div>
         <div class="modal-body">
+          <div class="note-quick-actions">
+            <button type="button" id="btnStartSwapFromNote" class="btn-action btn-swap-inline">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+              <span>Підміна</span>
+            </button>
+            <button type="button" id="btnRemindFromNote" class="btn-action btn-remind-inline">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>Нагадати</span>
+            </button>
+          </div>
           <div class="form-group">
             <label class="form-label" for="noteStatusSelect">Статус / Відмітка:</label>
             <select id="noteStatusSelect" class="form-select">
               <option value="normal">Зміна</option>
+              <option value="⇄ Підміна">⇄ Підміна</option>
               <option value="✚ Лікарняний">✚ Лікарняний</option>
               <option value="⛱︎ Відпустка">⛱︎ Відпустка</option>
               <option value="✎ Інше">✎ Інше</option>
@@ -247,7 +316,7 @@
             type="text"
             id="notesSearchInput"
             class="form-input"
-            placeholder="🔍 Пошук за нотатками, датами, змінами..."
+            placeholder="Пошук за нотатками, датами, змінами..."
             aria-label="Пошук за нотатками"
           />
           <div id="notesListContainer" class="notes-list-container"></div>
@@ -363,6 +432,6 @@
     <!-- Notification Toast Container -->
     <div id="toastNotification" class="toast-notification" role="status" aria-live="polite"></div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=36"></script>
   </body>
 </html>

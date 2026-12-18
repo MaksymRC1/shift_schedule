@@ -1,9 +1,42 @@
+import crypto from 'node:crypto';
 import { Redis } from '@upstash/redis';
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '',
-});
+function safeSecretEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+const EVENT_LABELS = {
+  app_open_standalone: 'Запуск встановленого додатку',
+  pwa_installed: 'Встановлення на пристрій',
+  install_modal_open: 'Перегляд інструкції встановлення',
+  qr_open: 'Відкриття QR-коду',
+  copy_link: 'Копіювання посилання',
+  share_native: 'Поділитися',
+  note_saved: 'Збережено нотаток',
+  note_deleted: 'Видалено нотаток',
+  feedback_sent: 'Надіслано відгуків',
+  filter_set: 'Вибір зміни',
+  theme_toggle: 'Перемикання теми',
+  month_open: 'Відкриття місяця',
+  swap_open: 'Відкриття конструктора підмін',
+  swap_shared: 'Надіслано пропозицій підміни',
+  swap_link_opened: 'Відкрито посилань підміни',
+  swap_accepted: 'Збережено підмін у календар',
+  reminder_created: 'Створено нагадувань (.ics)',
+};
+
+function formatEvents(data) {
+  const entries = Object.entries(data || {})
+    .map(([k, v]) => [k, parseInt(v, 10) || 0])
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) return '—';
+  return entries.map(([k, v]) => `• ${EVENT_LABELS[k] || k}: ${v}`).join('\n');
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -13,7 +46,7 @@ export default async function handler(req, res) {
   const webhookSecret = process.env.TG_WEBHOOK_SECRET;
   if (webhookSecret) {
     const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
-    if (incomingSecret !== webhookSecret) {
+    if (!safeSecretEqual(incomingSecret, webhookSecret)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }
@@ -34,15 +67,20 @@ export default async function handler(req, res) {
 
   if (text === '/stats') {
     const token = process.env.TG_BOT_TOKEN;
-    if (!token) return res.status(500).json({ error: 'No token' });
+    const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+    const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+    if (!token || !redisUrl || !redisToken) return res.status(500).json({ error: 'Server config missing' });
 
     try {
+      const redis = new Redis({ url: redisUrl, token: redisToken });
       const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
 
       const dailyVisits = parseInt(await redis.get(`stats:daily:visits:${dateStr}`), 10) || 0;
       const dailyNewUsers = parseInt(await redis.get(`stats:daily:new_users:${dateStr}`), 10) || 0;
       const totalVisits = parseInt(await redis.get('stats:total:visits'), 10) || 0;
       const totalUsers = parseInt(await redis.get('stats:total:users'), 10) || 0;
+      const dailyEvents = await redis.hgetall(`stats:events:daily:${dateStr}`);
+      const totalEvents = await redis.hgetall('stats:events:total');
 
       const replyText = `
 📊 <b>Поточна статистика:</b>
@@ -54,6 +92,12 @@ export default async function handler(req, res) {
 <b>За весь час:</b>
 🔸 Всього візитів: ${totalVisits}
 👥 Всього унікальних пристроїв: ${totalUsers}
+
+<b>Події за сьогодні:</b>
+${formatEvents(dailyEvents)}
+
+<b>Події за весь час:</b>
+${formatEvents(totalEvents)}
       `.trim();
 
       await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
